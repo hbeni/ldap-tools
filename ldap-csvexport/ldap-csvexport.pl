@@ -425,17 +425,22 @@ do {
 		
 		# get control element for paged result set and save it to the cookie
 		# (in case paging is not supported, $response is undef)
-		my($response) = $mesg->control( LDAP_CONTROL_PAGED ) or $exitVal = 3;
+		my($response) = $mesg->control( LDAP_CONTROL_PAGED );
 		if (defined($response)) {
-			$cookie = $response->cookie or $exitVal = 3;
-			if ($exitVal eq 3) {
-				$lastPage = 1; # process the last page
-			}
-                } else {
-			# No proper paging support. Single page will be processed instead.
-			$exitVal = 0;
-			$lastPage = 1;
-                }
+				my $c = $response->cookie;
+				if (defined($c) && $c ne '') {
+						# non-empty cookie: more pages remain, keep looping
+						$cookie = $c;
+				} else {
+						# empty cookie: last page per RFC 2696 -> normal termination
+						$exitVal  = 0;
+						$lastPage = 1;
+				}
+		} else {
+				# No proper paging support. Single page will be processed instead.
+				$exitVal = 0;
+				$lastPage = 1;
+		}
 
 		my ($sortresponse) = $mesg->control( LDAP_CONTROL_SORTRESULT );
 		if($sortresponse) {
