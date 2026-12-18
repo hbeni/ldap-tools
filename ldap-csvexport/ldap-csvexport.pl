@@ -433,12 +433,12 @@ do {
 						$cookie = $c;
 				} else {
 						# empty cookie: last page per RFC 2696 -> normal termination
-						$exitVal  = 0;
+						$exitVal  = 0 unless defined($exitVal);
 						$lastPage = 1;
 				}
 		} else {
 				# No proper paging support. Single page will be processed instead.
-				$exitVal = 0;
+				$exitVal = 0 unless defined($exitVal);
 				$lastPage = 1;
 		}
 
