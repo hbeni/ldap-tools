@@ -1,14 +1,14 @@
 #!/usr/bin/perl
 #############################################################################
 #  Collate and count LDAP entries based on an attribute                     #
-#  Version: 1.0                                                             #
+#  Version: 1.1.0                                                           #
 #  Author:  Benedikt Hallinger <beni@hallinger.org>                         #
 #                                                                           #
 #  This program allows you to easily collate and count entries by selecting #
 #  an attribute. Entries are searched and then grouped by attribute         #
 #  occurrence, which is then printed as result.                             #
 #                                                                           #
-#  Errors and verbose inforamtion are printed to STDERR.                    #
+#  Errors and verbose information are printed to STDERR.                    #
 #  The exported data is usually in UTF8 but will be print like it is        #
 #  fetched from the directory server. You can use 'recode' to convert.      #
 #                                                                           #
@@ -154,13 +154,6 @@ if (defined($Options{'o'})){ $sortorder  = $Options{'o'};}
 if (defined($Options{'c'})){ $sizelimit  = $Options{'c'};}
 if (defined($Options{'a'})){
 	@attributes = split(/(?<!\\)\s|(?<!\\),|(?<!\\);/, $Options{'a'});
-
-	my $cnt = @attributes;
-	if ($cnt != 1) {
-		# TODO: Implement me please
-		print STDERR "-a with more than one attribute is not yet supported. Sorry!\n";
-                exit 1;
-	}
 }
 if (defined($Options{'e'})){ $print_elem = 1;}
 
@@ -252,6 +245,7 @@ my $exitVal = undef;
 my $totalcount = 0;
 my $lastPage = 0;
 my %results;    # results has: key is the attribute value and values are the matched entries DNs
+my $keysep = "\x00";   # internal tuple separator (joined with $mvsep on output)
 
 do {
 	#
@@ -324,14 +318,23 @@ do {
 					}
 				}
 
-				# sort the DN into the results hash for the attribute
-				# thereby resolve multivalued attributes
-				# TODO: Implement support for multiple attributes by generating a cross product
+				# sort the entry into the results hash for the attribute tuple
+				# (cross product over multivalued attributes)
+				my @tuples = ('');
 				foreach my $curattr (@attributes) {
-					foreach my $val ($entry->get_value($curattr)) {
-						if ($verbose) { print STDERR "  [$val] => ".$entry->dn()."\n"; }
-						push (@{$results{$val} }, $entry->dn());
+					my @vals = $entry->get_value($curattr);
+					@vals = ('') unless scalar @vals;   # Entries without Attr: empty value
+					my @next;
+					foreach my $t (@tuples) {
+						foreach my $v (@vals) {
+							push @next, ($t eq '') ? $v : $t . $keysep . $v;
+						}
 					}
+					@tuples = @next;
+				}
+				foreach my $t (@tuples) {
+					if ($verbose) { print STDERR "  [$t] => ".$entry->dn()."\n"; }
+					push (@{$results{$t}}, $entry->dn());
 				}
 			}
 			if ($verbose) { print STDERR "\n"; }
@@ -355,7 +358,9 @@ foreach my $attrval ( keys %results ) {
 		$rs = @entries;  # count array elements
 	}
 
-	print "$fieldquot$attrval$fieldquot$fieldsep$fieldquot$rs$fieldquot\n";
+	my $resultString = "$fieldquot$attrval$fieldquot$fieldsep$fieldquot$rs$fieldquot";
+	$resultString =~ s/$keysep/$mvsep/;
+	print "$resultString\n";
 }
 
 
