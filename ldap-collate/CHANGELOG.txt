@@ -1,5 +1,8 @@
 ldap-collate.pl CHANGELOG
 ------------------------------
 
+Version 1.0 (2026-12-21)
+* Fix paging result code
+
 Version 0.1 (2016-08-29):
- * initial public release. Should be mostly stable.
+*initial public release. Should be mostly stable.

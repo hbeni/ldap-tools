@@ -1,6 +1,9 @@
 ldap-csvexport.pl CHANGELOG
 ------------------------------
 
+Version 1.11.2 (2026-12-21):
+* Fix paging result code
+
 Version 1.10 (2024-05-22):
 * Added new [format=...] flag to option -a in order to format GeneralizedTime attribute values
 

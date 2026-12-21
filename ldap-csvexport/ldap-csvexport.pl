@@ -1,7 +1,7 @@
 #!/usr/bin/perl
 #############################################################################
 #  Export LDAP entries in csv format to STDOUT                              #
-#  Version: 1.11.1                                                          #
+#  Version: 1.11.2                                                          #
 #  Author:  Benedikt Hallinger <beni@hallinger.org>                         #
 #           FrenkX <FrenkX@tamotuA.de> (paging support)                     #
 #                                                                           #
@@ -425,17 +425,19 @@ do {
 		
 		# get control element for paged result set and save it to the cookie
 		# (in case paging is not supported, $response is undef)
-		my($response) = $mesg->control( LDAP_CONTROL_PAGED ) or $exitVal = 3;
+		my($response) = $mesg->control( LDAP_CONTROL_PAGED );
 		if (defined($response)) {
-			$cookie = $response->cookie or $exitVal = 3;
-			if ($exitVal eq 3) {
-				$lastPage = 1; # process the last page
+			$cookie = $response->cookie;
+			if (!defined($cookie) || $cookie eq '') {
+				# RFC 2696: empty Cookie = last page, success
+				$lastPage = 1;
+				$exitVal = 0 unless defined($exitVal) && $exitVal != 0; # keep previous errors
 			}
-                } else {
-			# No proper paging support. Single page will be processed instead.
-			$exitVal = 0;
+		} else {
+			# no paging support
+			$exitVal = 3 unless defined($exitVal) && $exitVal != 0;
 			$lastPage = 1;
-                }
+		}
 
 		my ($sortresponse) = $mesg->control( LDAP_CONTROL_SORTRESULT );
 		if($sortresponse) {
